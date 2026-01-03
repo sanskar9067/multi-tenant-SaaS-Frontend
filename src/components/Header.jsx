@@ -1,0 +1,94 @@
+import React, { useState } from 'react';
+import { Menu, Search, Bell, Plus, ChevronDown, MoreVertical, Clock, Users, CheckCircle, Circle, ArrowRight, Briefcase, Settings, LogOut, User } from 'lucide-react';
+import { useAuth } from '../context/auth.context.jsx';
+import Cookies from 'js-cookie';
+import axios from 'axios';
+import { useNavigate } from 'react-router-dom'; 
+const Header = () => {
+    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [showUserMenu, setShowUserMenu] = useState(false);
+    const { auth, setAuth } = useAuth();
+    const navigate = useNavigate();
+    const handleLogout = async () => {
+        const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/v1/auth/logout`,{}, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('accessToken')}`
+          }
+        });
+        if(response.data.success) {
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('refreshToken');
+            setAuth(null);
+            navigate('/login');
+        }
+    }
+
+  return (
+    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div className="px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            {/* Left side */}
+            <div className="flex items-center gap-4">
+              <button 
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+                className="p-2 hover:bg-gray-100 rounded-lg lg:hidden"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+                  <CheckCircle className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xl font-semibold text-gray-900 hidden sm:block">TaskFlow</span>
+              </div>
+            </div>
+
+            
+
+            {/* Right side */}
+            <div className="flex items-center gap-2">
+              <button className="p-2 hover:bg-gray-100 rounded-lg relative hidden sm:block">
+                <Bell className="w-5 h-5 text-gray-600" />
+                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+              </button>
+              
+              <div className="relative">
+                <button 
+                  onClick={() => setShowUserMenu(!showUserMenu)}
+                  className="flex items-center gap-2 p-1 hover:bg-gray-100 rounded-lg"
+                >
+                  <div className="w-8 h-8 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center text-white font-medium text-sm">
+                    {auth.name.split(' ')[0].charAt(0)}{auth.name.split(' ')[1]?.charAt(0)}
+                  </div>
+                </button>
+                
+                {showUserMenu && (
+                  <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2">
+                    <div className="px-4 py-3 border-b border-gray-200">
+                      <div className="text-sm font-medium text-gray-900">{auth.name}</div>
+                      <div className="text-xs text-gray-500">{auth.email}</div>
+                    </div>
+                    <button className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2">
+                      <User className="w-4 h-4" />
+                      Profile
+                    </button>
+                    <button className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2">
+                      <Settings className="w-4 h-4" />
+                      Settings
+                    </button>
+                    <div className="border-t border-gray-200 my-2"></div>
+                    <button onClick={handleLogout} className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-red-600">
+                      <LogOut className="w-4 h-4" />
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </nav>
+  );
+};
+
+export default Header;

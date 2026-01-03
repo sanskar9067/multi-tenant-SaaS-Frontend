@@ -1,0 +1,41 @@
+import { useState } from 'react'
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom'
+import LandingPage from './pages/LandingPage'
+import SignupPage from './pages/SignupPage'
+import LoginPage from './pages/LoginPage'
+import { useAuth } from './context/auth.context.jsx'
+import DashboardPage from './pages/DashboardPage.jsx'
+import KanbanBoard from './pages/KanbanBoard.jsx'
+const ProtectedRoute = ({ children }) => {
+  const { auth } = useAuth();
+  if(!auth) {
+    return <Navigate to="/login" />
+  }
+  return children;
+}
+
+const PublicRoute = ({ children }) => {
+  const { auth } = useAuth();
+  if(auth) {
+    return <Navigate to="/dashboard" />
+  }
+  return children;
+}
+
+function App() {
+  const [count, setCount] = useState(0)
+
+  return (
+    <Router>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/signup" element={<PublicRoute><SignupPage /></PublicRoute>} />
+        <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
+        <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+        <Route path="/kanban/:boardId" element={<ProtectedRoute><KanbanBoard /></ProtectedRoute>} />
+      </Routes>
+    </Router>
+  )
+}
+
+export default App
