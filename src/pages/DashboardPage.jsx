@@ -4,9 +4,11 @@ import { Menu, Search, Bell, Plus, ChevronDown, MoreVertical, Clock, Users, Chec
 import Header from '../components/Header.jsx';
 import axios from 'axios';
 import { useAuth } from '../context/auth.context.jsx';
+import { useToast } from '../context/toast.context.jsx';
 
 const DashboardPage = () => {
   const { auth } = useAuth();
+  const toast = useToast();
   const [organizations, setOrganization] = useState([]);
   const [recentBoards, setRecentBoards] = useState([]);
   const [myTasks, setMyTasks] = useState([]);
@@ -16,6 +18,7 @@ const DashboardPage = () => {
   const [boardName, setBoardName] = useState('');
   const [selectedCompany, setSelectedCompany] = useState(null);
   const [companySearch, setCompanySearch] = useState('');
+  
   const [showCompanyDropdown, setShowCompanyDropdown] = useState(false);
 
   const recentActivity = [];
@@ -48,30 +51,48 @@ const DashboardPage = () => {
   };
 
   const getOrganizations = async () => {
-    const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/v1/company/getcompanies`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('accessToken')}`
-      }
-    });
-    setOrganization(response.data.companies);
+    try {
+      const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/v1/company/getcompanies`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('accessToken')}`
+        }
+      });
+      setOrganization(response.data.companies);
+    } catch (error) {
+      console.error('Error fetching organizations:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to load organizations. Please try again.';
+      toast.error(errorMessage);
+    }
   };
 
   const getRecentBoards = async () => {
-    const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/v1/board/get-boards`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('accessToken')}`
-      }
-    });
-    setRecentBoards(response.data.data);
+    try {
+      const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/v1/board/get-boards`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('accessToken')}`
+        }
+      });
+      setRecentBoards(response.data.data);
+    } catch (error) {
+      console.error('Error fetching boards:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to load boards. Please try again.';
+      toast.error(errorMessage);
+    }
   };
 
   const getMyTasks = async () => {
-    const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/v1/task/get-tasks`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('accessToken')}`
-      }
-    });
-    setMyTasks(response.data.data);
+    try {
+      const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/v1/task/get-tasks`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('accessToken')}`
+        }
+      });
+      setMyTasks(response.data.data);
+    } catch (error) {
+      console.error('Error fetching tasks:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to load tasks. Please try again.';
+      toast.error(errorMessage);
+    }
   };
 
   const handleCreateOrganization = async (e) => {
@@ -88,9 +109,12 @@ const DashboardPage = () => {
       );
       setOrgName('');
       setShowOrgModal(false);
+      toast.success('Organization created successfully!');
       getOrganizations();
     } catch (error) {
       console.error('Error creating organization:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to create organization. Please try again.';
+      toast.error(errorMessage);
     }
   };
 
@@ -114,9 +138,12 @@ const DashboardPage = () => {
       setSelectedCompany(null);
       setCompanySearch('');
       setShowBoardModal(false);
+      toast.success('Board created successfully!');
       getRecentBoards();
     } catch (error) {
       console.error('Error creating board:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to create board. Please try again.';
+      toast.error(errorMessage);
     }
   };
 
@@ -311,6 +338,7 @@ const DashboardPage = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {organizations.length > 0 ? (
                   organizations.map(org => (
+                    <Link to={`/company/${org.companyId._id}`} key={org.id}>
                     <div key={org.id} className="border border-gray-200 rounded-lg p-4 hover:border-blue-300 hover:shadow-md transition-all cursor-pointer">
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex items-center gap-3">
@@ -336,6 +364,7 @@ const DashboardPage = () => {
                         </span>
                       </div>
                     </div>
+                    </Link>
                   ))
                 ) : (
                   <div className="text-center text-gray-500">No organizations found yet</div>
@@ -352,38 +381,62 @@ const DashboardPage = () => {
                 </button>
               </div>
               <div className="space-y-3">
-                {recentBoards.length > 0 ? (
-                  recentBoards.map(board => (
-                    <Link to={`/kanban/${board._id}`} key={board._id}>
+              {recentBoards?.length > 0 ? (
+                recentBoards.map((board, index) => {
+                  // 🔒 SAFETY GUARD
+                  if (!board?.boardId?._id) return null;
+
+                  return (
+                    <Link
+                      to={`/kanban/${board.boardId._id}`}
+                      key={board.boardId._id || index}
+                    >
                       <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-blue-300 hover:shadow-md transition-all cursor-pointer group">
+                        
                         <div className="flex-1">
+                          {/* Board name + role */}
                           <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-medium text-gray-900 group-hover:text-blue-600">{board.name.toUpperCase()}</h3>
-                            {board.live && (
-                              <span className="flex items-center gap-1 text-xs px-2 py-0.5 bg-green-100 text-green-700 rounded-full">
-                                <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
-                                Live
+                            <h3 className="font-medium text-gray-900 group-hover:text-blue-600">
+                              {(board.boardId.name || "Untitled Board").toUpperCase()}
+                            </h3>
+
+                            {/* Role badge */}
+                            {board.role && (
+                              <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 capitalize">
+                                {board.role}
                               </span>
                             )}
                           </div>
+
+                          {/* Meta info */}
                           <div className="flex items-center gap-3 text-sm text-gray-600">
-                            <span>{board.org}</span>
-                            <span>•</span>
-                            <span className="flex items-center gap-1">
-                              <Clock className="w-3.5 h-3.5" />
-                              {board.updated}
-                            </span>
-                            <span>•</span>
-                            <span>{board.tasks} tasks</span>
+                            {board.companyId && (
+                              <>
+                                <span>Company: {board.companyId}</span>
+                                <span>•</span>
+                              </>
+                            )}
+
+                            {board.boardId.updatedAt && (
+                              <span className="flex items-center gap-1">
+                                <Clock className="w-3.5 h-3.5" />
+                                {new Date(board.boardId.updatedAt).toLocaleDateString()}
+                              </span>
+                            )}
                           </div>
                         </div>
+
                         <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
                       </div>
                     </Link>
-                  ))
-                ) : (
-                  <div className="text-center text-gray-500">No recent boards found yet</div>
-                )}
+                  );
+                })
+              ) : (
+                <div className="text-center text-gray-500">
+                  No recent boards found yet
+                </div>
+              )}
+
               </div>
             </section>
 

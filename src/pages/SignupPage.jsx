@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Eye, EyeOff, Layout, Check, Mail, Lock, User, Github, Loader2, CheckCircle, AlertCircle, ArrowLeft } from 'lucide-react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
+import { useToast } from '../context/toast.context.jsx';
 
 export default function SignupPage() {
+  const toast = useToast();
   const [step, setStep] = useState('signup'); // 'signup', 'otp', 'complete'
   const [formData, setFormData] = useState({
     fullName: '',
@@ -89,14 +91,20 @@ export default function SignupPage() {
       if(response.data.success) {
         // In real app, handle response accordingly
         console.log(response.data);
+        setIsLoading(false);
+        setStep('otp');
+        setResendTimer(60); // Start 60 second countdown
+        toast.success('Verification code sent to your email');
+      } else {
+        setIsLoading(false);
+        const errorMessage = response.data.message || 'Signup failed. Please try again.';
+        toast.error(errorMessage);
       }
-      setIsLoading(false);
-      setStep('otp');
-      setResendTimer(60); // Start 60 second countdown
     } catch (error) {
       console.error('Signup error:', error);
       setIsLoading(false);
-      // Handle error (e.g. show notification)
+      const errorMessage = error.response?.data?.message || error.message || 'An error occurred during signup. Please try again.';
+      toast.error(errorMessage);
     }
   };
 
@@ -142,38 +150,61 @@ export default function SignupPage() {
     const otpValue = otp.join('');
     if (otpValue.length !== 6) {
       setOtpError('Please enter all 6 digits');
+      toast.error('Please enter all 6 digits');
       return;
     }
 
-    setIsLoading(true);
-    // Simulate API call to verify OTP
-    const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/v1/auth/verify-otp`, { 
-      otp: otpValue,
-      email: formData.email
-    });    
-    if(res.data.success) {
+    try {
+      setIsLoading(true);
+      // Simulate API call to verify OTP
+      const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/v1/auth/verify-otp`, { 
+        otp: otpValue,
+        email: formData.email
+      });    
+      if(res.data.success) {
+        setIsLoading(false);
+        setStep('complete');
+        toast.success('Email verified successfully!');
+      } else {
+        setIsLoading(false);
+        const errorMessage = res.data.message || 'Invalid OTP. Please try again.';
+        setOtpError(errorMessage);
+        toast.error(errorMessage);
+        setOtp(['', '', '', '', '', '']);
+        document.getElementById('otp-0')?.focus();
+      }
+    } catch (error) {
+      console.error('OTP verification error:', error);
       setIsLoading(false);
-      setStep('complete');
-    } else {
-      setIsLoading(false);
-      setOtpError('Invalid OTP. Please try again.');
+      const errorMessage = error.response?.data?.message || error.message || 'An error occurred during verification. Please try again.';
+      setOtpError(errorMessage);
+      toast.error(errorMessage);
       setOtp(['', '', '', '', '', '']);
       document.getElementById('otp-0')?.focus();
     }
-    
   };
 
   const handleResendOtp = async () => {
     if (resendTimer > 0) return;
     
-    setIsLoading(true);
-    setOtp(['', '', '', '', '', '']);
-    setOtpError('');
-    // Simulate API call to resend OTP
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsLoading(false);
-    setResendTimer(60);
-    document.getElementById('otp-0')?.focus();
+    try {
+      setIsLoading(true);
+      setOtp(['', '', '', '', '', '']);
+      setOtpError('');
+      // Simulate API call to resend OTP
+      await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/v1/auth/resend-otp`, { 
+        email: formData.email
+      });
+      setIsLoading(false);
+      setResendTimer(60);
+      toast.success('Verification code resent to your email');
+      document.getElementById('otp-0')?.focus();
+    } catch (error) {
+      console.error('Resend OTP error:', error);
+      setIsLoading(false);
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to resend verification code. Please try again.';
+      toast.error(errorMessage);
+    }
   };
 
   const handleSocialSignup = (provider) => {

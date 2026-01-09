@@ -1,24 +1,102 @@
 import React, { useState } from 'react';
 import { Menu, Search, Bell, Plus, ChevronDown, MoreVertical, Clock, Users, CheckCircle, Circle, ArrowRight, Briefcase, Settings, LogOut, User } from 'lucide-react';
 import { useAuth } from '../context/auth.context.jsx';
+import { useToast } from '../context/toast.context.jsx';
 import Cookies from 'js-cookie';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom'; 
 const Header = () => {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [showUserMenu, setShowUserMenu] = useState(false);
+    const [showInviteDropdown, setShowInviteDropdown] = useState(false);
+    const [invites, setInvites] = useState([]);
+
+    const getInvites = async () => {
+      try {
+        const res = await axios.get(
+          `${import.meta.env.VITE_BACKEND_URL}/api/v1/invite/get-invites`,
+          {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("accessToken")}`
+            }
+          }
+        );
+        setInvites(res.data.data || []);
+      } catch (error) {
+        console.error("Failed to fetch invites", error);
+      }
+    };
+    React.useEffect(() => {
+      //getInvites();
+    }, []);
+  
+    const handleAcceptInvite = async (inviteId) => {
+      try {
+        await axios.post(
+          `${import.meta.env.VITE_BACKEND_URL}/api/v1/invite/accept`,
+          { inviteId },
+          {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("accessToken")}`
+            }
+          }
+        );
+    
+        toast.success("Invitation accepted");
+        setInvites(prev => prev.filter(inv => inv._id !== inviteId));
+      } catch (error) {
+        toast.error("Failed to accept invitation");
+      }
+    };
+    
+    const handleRejectInvite = async (inviteId) => {
+      try {
+        await axios.post(
+          `${import.meta.env.VITE_BACKEND_URL}/api/v1/invite/reject`,
+          { inviteId },
+          {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("accessToken")}`
+            }
+          }
+        );
+    
+        toast.success("Invitation rejected");
+        setInvites(prev => prev.filter(inv => inv._id !== inviteId));
+      } catch (error) {
+        toast.error("Failed to reject invitation");
+      }
+    };
+    
+
     const { auth, setAuth } = useAuth();
+    const toast = useToast();
     const navigate = useNavigate();
     const handleLogout = async () => {
-        const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/v1/auth/logout`,{}, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('accessToken')}`
-          }
-        });
-        if(response.data.success) {
+        try {
+            const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/v1/auth/logout`,{}, {
+              headers: {
+                Authorization: `Bearer ${localStorage.getItem('accessToken')}`
+              }
+            });
+            if(response.data.success) {
+                localStorage.removeItem('accessToken');
+                localStorage.removeItem('refreshToken');
+                setAuth(null);
+                toast.success('Logged out successfully');
+                navigate('/login');
+            } else {
+                const errorMessage = response.data.message || 'Logout failed. Please try again.';
+                toast.error(errorMessage);
+            }
+        } catch (error) {
+            console.error('Logout error:', error);
+            // Even if logout fails on server, clear local storage
             localStorage.removeItem('accessToken');
             localStorage.removeItem('refreshToken');
             setAuth(null);
+            const errorMessage = error.response?.data?.message || error.message || 'An error occurred during logout.';
+            toast.error(errorMessage);
             navigate('/login');
         }
     }
@@ -47,10 +125,64 @@ const Header = () => {
 
             {/* Right side */}
             <div className="flex items-center gap-2">
-              <button className="p-2 hover:bg-gray-100 rounded-lg relative hidden sm:block">
-                <Bell className="w-5 h-5 text-gray-600" />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+            <div className="relative hidden sm:block">
+  <button
+    onClick={() => setShowInviteDropdown(prev => !prev)}
+    className="p-2 hover:bg-gray-100 rounded-lg relative"
+  >
+    <Bell className="w-5 h-5 text-gray-600" />
+
+    {invites.length > 0 && (
+      <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-1.5">
+        {invites.length}
+      </span>
+    )}
+  </button>
+
+  {showInviteDropdown && (
+    <div className="absolute right-0 mt-2 w-96 bg-white border border-gray-200 rounded-xl shadow-lg z-50">
+      <div className="p-4 border-b font-semibold text-gray-900">
+        Invitations
+      </div>
+
+      {invites.length > 0 ? (
+        invites.map(invite => (
+          <div
+            key={invite._id}
+            className="p-4 border-b last:border-b-0 hover:bg-gray-50"
+          >
+            <p className="text-sm font-medium text-gray-900">
+              {invite.boardId?.name || "Unknown Board"}
+            </p>
+            <p className="text-xs text-gray-500 mb-3">
+              {invite.companyId?.name || "Company"} • Role: {invite.role}
+            </p>
+
+            <div className="flex gap-2">
+              <button
+                onClick={() => handleAcceptInvite(invite._id)}
+                className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700"
+              >
+                Accept
               </button>
+              <button
+                onClick={() => handleRejectInvite(invite._id)}
+                className="px-3 py-1.5 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200"
+              >
+                Reject
+              </button>
+            </div>
+          </div>
+        ))
+      ) : (
+        <div className="p-4 text-center text-sm text-gray-500">
+          No pending invitations
+        </div>
+      )}
+    </div>
+  )}
+</div>
+
               
               <div className="relative">
                 <button 

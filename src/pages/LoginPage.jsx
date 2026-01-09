@@ -4,11 +4,13 @@ import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth.context.jsx';
+import { useToast } from '../context/toast.context.jsx';
 import Cookies from "js-cookie";
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const { setAuth } = useAuth();
+  const toast = useToast();
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -75,12 +77,16 @@ export default function LoginPage() {
         navigate('/dashboard');
       } else {
         setIsLoading(false);
-        setLoginError(response.data.message);
+        const errorMessage = response.data.message || 'Login failed. Please try again.';
+        setLoginError(errorMessage);
+        toast.error(errorMessage);
       }
     } catch (error) {
       console.error('Login error:', error);
       setIsLoading(false);
-      setLoginError(error.response.data.message);
+      const errorMessage = error.response?.data?.message || error.message || 'An error occurred during login. Please try again.';
+      setLoginError(errorMessage);
+      toast.error(errorMessage);
     }
   };
 
