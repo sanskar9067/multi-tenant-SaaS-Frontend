@@ -10,11 +10,13 @@ const Header = () => {
     const [showUserMenu, setShowUserMenu] = useState(false);
     const [showInviteDropdown, setShowInviteDropdown] = useState(false);
     const [invites, setInvites] = useState([]);
+    const { auth, setAuth } = useAuth();
+    const toast = useToast();
 
     const getInvites = async () => {
       try {
         const res = await axios.get(
-          `${import.meta.env.VITE_BACKEND_URL}/api/v1/invite/get-invites`,
+          `${import.meta.env.VITE_BACKEND_URL}/api/v1/board/get-invites`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("accessToken")}`
@@ -27,14 +29,14 @@ const Header = () => {
       }
     };
     React.useEffect(() => {
-      //getInvites();
+      getInvites();
     }, []);
   
     const handleAcceptInvite = async (inviteId) => {
       try {
         await axios.post(
-          `${import.meta.env.VITE_BACKEND_URL}/api/v1/invite/accept`,
-          { inviteId },
+          `${import.meta.env.VITE_BACKEND_URL}/api/v1/board/respond-invite`,
+          { inviteId, response: "accepted" },
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("accessToken")}`
@@ -52,8 +54,8 @@ const Header = () => {
     const handleRejectInvite = async (inviteId) => {
       try {
         await axios.post(
-          `${import.meta.env.VITE_BACKEND_URL}/api/v1/invite/reject`,
-          { inviteId },
+          `${import.meta.env.VITE_BACKEND_URL}/api/v1/board/reject`,
+          { inviteId, response: "declined" },
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("accessToken")}`
@@ -69,8 +71,6 @@ const Header = () => {
     };
     
 
-    const { auth, setAuth } = useAuth();
-    const toast = useToast();
     const navigate = useNavigate();
     const handleLogout = async () => {
         try {

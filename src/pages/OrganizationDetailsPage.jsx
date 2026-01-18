@@ -24,12 +24,13 @@ import {
 } from 'lucide-react';
 import Header from '../components/Header';
 import { use } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../context/auth.context';
 
 export default function OrganizationDetailsPage() {
   // Simulated organization ID (in real app, this would come from URL params)
-  const organizationId = '695175ccba8606d1264e75d5';
-  const currentUserId = '6951607ca7fb9ac2d2444c7f'; // This should come from auth context or localStorage
+  const organizationId = useParams().companyId;
+  const currentUserId = useAuth().auth?.user?._id; // This should come from auth context or localStorage
   const navigate = useNavigate();
 
   const [organization, setOrganization] = useState(null);

@@ -6,6 +6,8 @@ export default function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  console.log(import.meta.env.VITE_BACKEND_URL);
+
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);

@@ -128,7 +128,7 @@ const DashboardPage = () => {
           name: boardName,
           companyId: selectedCompany.companyId._id
         },
-        {
+        { 
           headers: {
             Authorization: `Bearer ${localStorage.getItem('accessToken')}`
           }
@@ -483,65 +483,7 @@ const DashboardPage = () => {
           </div>
 
           {/* Right Column - 1/3 width */}
-          <div className="space-y-6">
-            {/* Recent Activity */}
-            <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h2>
-              <div className="space-y-4">
-                {recentActivity.length > 0 ? (
-                  recentActivity.map(activity => (
-                    <div key={activity.id} className="flex gap-3">
-                      <div className="relative">
-                        <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 text-xs font-semibold">
-                          {activity.user === 'You' ? 'SK' : activity.user.split(' ').map(n => n[0]).join('')}
-                        </div>
-                        {activity.id !== recentActivity[recentActivity.length - 1].id && (
-                          <div className="absolute left-1/2 top-8 w-px h-4 bg-gray-200 -translate-x-1/2"></div>
-                        )}
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-sm text-gray-900">
-                          <span className="font-medium">{activity.user}</span>
-                          {activity.type === 'assigned' && ' assigned you to '}
-                          {activity.type === 'status' && ' changed status to '}
-                          {activity.type === 'comment' && ' commented on '}
-                          {activity.type === 'completed' && ' completed '}
-                          <span className="font-medium">{activity.task}</span>
-                          {activity.status && (
-                            <span className={`ml-1 text-xs px-2 py-0.5 rounded-full ${getStatusColor(activity.status)}`}>
-                              {activity.status}
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-xs text-gray-500 mt-1">{activity.time}</p>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center text-gray-500">No recent activity</div>
-                )}
-              </div>
-            </section>
-
-            {/* Quick Stats */}
-            <section className="bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl shadow-sm p-6 text-white">
-              <h2 className="text-lg font-semibold mb-4">Your Progress</h2>
-              <div className="space-y-4">
-                <div>
-                  <div className="flex items-center justify-between text-sm mb-2">
-                    <span>Tasks Completed</span>
-                    <span className="font-semibold">1 of 5</span>
-                  </div>
-                  <div className="w-full bg-white/20 rounded-full h-2">
-                    <div className="bg-white rounded-full h-2" style={{ width: '20%' }}></div>
-                  </div>
-                </div>
-                <div className="pt-4 border-t border-white/20">
-                  <p className="text-sm opacity-90">Keep up the great work! You're making steady progress on your tasks.</p>
-                </div>
-              </div>
-            </section>
-          </div>
+          
         </div>
       </div>
     </div>

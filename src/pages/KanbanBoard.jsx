@@ -80,48 +80,6 @@ export default function KanbanBoard() {
       setLoading(false);
     }
   };
-
-  // Fetch board details (now handled in fetchTasks)
-
-
-  // Create a new task
-  const createTask = async (taskData) => {
-    try {
-      const response = await axios.post(`${API_BASE_URL}/api/v1/task/add-task/${boardId}`, taskData, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
-        }
-      });
-      console.log(response.data.data);
-      return response.data;
-    } catch (err) {
-      console.error('Error creating task:', err);
-      // Fallback: add locally with generated ID
-      const localTask = { ...taskData, _id: Date.now() };
-      setTasks([...tasks, localTask]);
-      return localTask;
-    }
-  };
-
-  // Update a task
-  const updateTask = async (taskId, updates) => {
-    try {
-      const response = await axios.put(`${API_BASE_URL}/api/v1/task/update-task/${taskId}`, updates, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
-        }
-      });
-
-      const updatedTask = response.data;
-      setTasks(tasks.map(task => task._id === taskId ? updatedTask : task));
-      return updatedTask;
-    } catch (err) {
-      console.error('Error updating task:', err);
-      // Fallback: update locally anyway
-      setTasks(tasks.map(task => task._id === taskId ? { ...task, ...updates } : task));
-    }
-  };
-
   // Delete a task
   const deleteTask = async (taskId) => {
     try {
@@ -191,7 +149,7 @@ export default function KanbanBoard() {
 
   useEffect(() => {
     socket.connect();
-
+    socket.emit("join-board", boardId);
 
     return () => {
       socket.disconnect();
